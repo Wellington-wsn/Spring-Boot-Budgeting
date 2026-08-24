@@ -1,6 +1,6 @@
 package dio.budgeting.infrastructure.ia.gemini.tools;
 
-import io.opencensus.resource.Resource;
+import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 
 @Service

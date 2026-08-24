@@ -21,6 +21,7 @@ public class TransactionTools {
     @Tool(
             description = """
         Registra uma transação financeira.
+
         Use quando o usuário informar que realizou
         um gasto ou pagamento.
         """
@@ -30,8 +31,12 @@ public class TransactionTools {
             String description,
             String category) {
 
-        // chama o Use Case
+        // converter category
 
-        return "Transação registrada com sucesso.";
+        // criar PersistTransactionInput
+
+        // executar Use Case
+
+        // retornar resultado
     }
 }

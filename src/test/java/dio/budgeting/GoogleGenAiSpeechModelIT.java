@@ -1,8 +1,8 @@
 package dio.budgeting;
 
+import dio.budgeting.infrastructure.ia.gemini.tools.SpeechService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
-import org.springframework.ai.openai.OpenAiAudioSpeechModel;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
@@ -13,13 +13,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest
 @EnabledIfEnvironmentVariable(named = "OPENAI_API_KEY", matches = ".+")
-public class OpenAiSpeechModelIT {
+public class GoogleGenAiSpeechModelIT {
     @Autowired
-    OpenAiAudioSpeechModel openAiSpeechModel;
+    SpeechService speechService;
 
     @Test
     public void should_produceAudio_when_textIsProvided() throws IOException {
-        var response = openAiSpeechModel.call("O valor total do serviço ficou em 80 reais. Posso confirmar o pagamento?");
+        var response = speechService.synthesize("O valor total do serviço ficou em 80 reais. Posso confirmar o pagamento?");
 
         assertThat(response).hasSizeGreaterThan(1024);
 
