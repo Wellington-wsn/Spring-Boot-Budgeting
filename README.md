@@ -8,8 +8,6 @@
 
 # 🤖 Spring AI Gemini — Financial Assistant
 
-# 🤖 Spring AI Gemini — Financial Assistant
-
 API financeira inteligente desenvolvida com **Java, Spring Boot, Spring AI e Google Gemini**, capaz de interpretar comandos em linguagem natural, executar operações financeiras por meio de **Tool Calling** e trabalhar com entrada e saída de áudio.
 
 O projeto é um **rebuild do módulo ****`05-spring-ai`**** do Spring Boot Learning Track da DIO**, substituindo a integração original com OpenAI por **Google Gemini**.
