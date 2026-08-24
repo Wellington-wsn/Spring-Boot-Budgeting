@@ -7,7 +7,7 @@ import dio.budgeting.infrastructure.http.request.TransactionRequest;
 import dio.budgeting.infrastructure.http.response.TransactionResponse;
 import dio.budgeting.infrastructure.ia.gemini.tools.AudioTranscriptionService;
 import dio.budgeting.infrastructure.ia.gemini.tools.SpeechService;
-
+import dio.budgeting.infrastructure.ia.gemini.tools.TransactionTools;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ByteArrayResource;
@@ -23,55 +23,99 @@ import java.util.List;
 @RestController
 @RequestMapping("/transactions")
 public class TransactionController {
+
     private final PersistTransactionUseCase persistTransactionUseCase;
     private final ListTransactionsByCategoryUseCase listTransactionsByCategoryUseCase;
-
     private final AudioTranscriptionService transcriptionService;
+    private final TransactionTools transactionTools;
     private final SpeechService speechService;
     private final ChatClient chatClient;
 
-    public TransactionController(PersistTransactionUseCase persistTransactionUseCase,
-                                 ListTransactionsByCategoryUseCase listTransactionsByCategoryUseCase,
-                                 AudioTranscriptionService transcriptionModel,
-                                 @Value("classpath:prompts/system-message.st") Resource systemPrompt,
-                                 ChatClient.Builder chatClientBuilder,
-                                 SpeechService textToSpeechModel) throws IOException {
+    public TransactionController(
+            PersistTransactionUseCase persistTransactionUseCase,
+            ListTransactionsByCategoryUseCase listTransactionsByCategoryUseCase,
+            AudioTranscriptionService transcriptionService,
+            TransactionTools transactionTools,
+            @Value("classpath:prompts/system-message.st") Resource systemPrompt,
+            ChatClient.Builder chatClientBuilder,
+            SpeechService speechService) throws IOException {
+
         this.persistTransactionUseCase = persistTransactionUseCase;
-        this.listTransactionsByCategoryUseCase = listTransactionsByCategoryUseCase;
-        this.transcriptionService = transcriptionModel;
+        this.listTransactionsByCategoryUseCase =
+                listTransactionsByCategoryUseCase;
+        this.transcriptionService = transcriptionService;
+        this.transactionTools = transactionTools;
+        this.speechService = speechService;
+
         this.chatClient = chatClientBuilder
-                .defaultSystem(systemPrompt.getContentAsString(Charset.defaultCharset()))
-                .defaultTools(persistTransactionUseCase, listTransactionsByCategoryUseCase)
+                .defaultSystem(
+                        systemPrompt.getContentAsString(
+                                Charset.defaultCharset()
+                        )
+                )
+                .defaultTools(this.transactionTools)
                 .build();
-        this.speechService = textToSpeechModel;
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public TransactionResponse createTransaction(@RequestBody TransactionRequest request) {
-        var transaction = persistTransactionUseCase.execute(request.toInput());
+    public TransactionResponse createTransaction(
+            @RequestBody TransactionRequest request) {
+
+        var transaction =
+                persistTransactionUseCase.execute(
+                        request.toInput()
+                );
+
         return TransactionResponse.from(transaction);
     }
 
     @GetMapping("/{category}")
-    public List<TransactionResponse> readTransactions(@PathVariable Category category) {
-        return listTransactionsByCategoryUseCase.execute(category).stream().map(TransactionResponse::from).toList();
+    public List<TransactionResponse> readTransactions(
+            @PathVariable Category category) {
+
+        return listTransactionsByCategoryUseCase
+                .execute(category)
+                .stream()
+                .map(TransactionResponse::from)
+                .toList();
     }
 
-    @PostMapping(value = "/ai", consumes = MediaType.MULTIPART_FORM_DATA_VALUE, produces = "audio/mp3")
-    ResponseEntity<Resource> transcribe(@RequestParam("file") MultipartFile file) {
-        var userMessage = transcriptionService.transcribe(file.getResource());
-        var result = chatClient.prompt().user(userMessage).call().content();
+    @PostMapping(
+            value = "/ai",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
+            produces = "audio/mp3"
+    )
+    ResponseEntity<Resource> transcribe(
+            @RequestParam("file") MultipartFile file) {
 
-        byte[] audio = speechService.synthesize(result);
-        var resource = new ByteArrayResource(audio);
+        var userMessage =
+                transcriptionService.transcribe(
+                        file.getResource(),
+                        file.getContentType()
+                );
+
+        var result =
+                chatClient
+                        .prompt()
+                        .user(userMessage)
+                        .call()
+                        .content();
+
+        byte[] audio =
+                speechService.synthesize(result);
+
+        var resource =
+                new ByteArrayResource(audio);
 
         return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION,
+                .header(
+                        HttpHeaders.CONTENT_DISPOSITION,
                         ContentDisposition.attachment()
                                 .filename("audio.mp3")
                                 .build()
-                                .toString())
+                                .toString()
+                )
                 .body(resource);
     }
 }

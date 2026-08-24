@@ -66,10 +66,10 @@ Common architecture concepts are documented in the root README:
 
 ## How to Run
 
-Set your OpenAI API key:
+Set your GenAI API key:
 
 ```bash
-export OPENAI_API_KEY="your_api_key_here"
+export GEMINI_API_KEY="your_api_key_here"
 ```
 
 Run the application and tests:
